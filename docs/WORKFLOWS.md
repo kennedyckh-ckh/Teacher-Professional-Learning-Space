@@ -92,3 +92,11 @@ In the Contributions tab the facilitator ticks responses (optionally after choos
 ## Participant emails
 
 New sessions show participants a **Share my email** card on their session page (sessions made before this version have it off). A participant types a name and email, ticks that they understand who will see it, and can change or remove it later. The facilitator sees the list in the People tab, can copy all addresses, download them as a spreadsheet (UTF-8 CSV, formula-safe) and switch the button on or off (emails already shared are kept). Removed participants are not listed. Deleting a session deletes its emails with it. The list is kept apart from session data: never in exports, AI input, the projector or the class board.
+
+## Drafts and submitting (individual parts)
+
+In a part where each person submits each answer, **Save draft** keeps an answer (visible to the person's own group, not counted in class results, walls or AI “submitted only” selections). It can be edited as often as the person likes while the part is open. **Submit this answer**, the **Submit** button beside a draft, and **Submit all my drafts** each ask for confirmation first, because a submitted answer is locked until the facilitator returns it. Parts where the group submits together keep their own flow: saved entries are drafts for the group until the group submits (when the facilitator has shown group submission).
+
+## Formatting in instructions
+
+A part's instructions are stored as plain text with simple marks: `**bold**`, `*italic*`, `__underline__`, `***bold and italic***`, lines starting with `- ` (bullets) or `1. ` (numbers). The Parts tab has a button bar (and Ctrl or Cmd with B, I, U), a Clear button and a live preview. Participants see the formatted text. The text is never used as HTML (everything is escaped), so no one can add scripts or links through it; marks that do not match stay as typed, and ordinary uses of `*` or `_` (for example `2 * 3 * 4`, `snake_case`) are left alone. Existing instructions, exports and AI input are unaffected.

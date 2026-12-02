@@ -119,3 +119,7 @@ Checked by hand in a browser against a temporary database: the cover page, the s
 ## Update: second revision
 
 `npm test`: **163 tests in 14 files, all passing** (154 before plus 9 in `tests/projector-contacts.test.ts`). New tests cover: projector-only copies (not on the participants' board, labels follow the sharing setting, no duplicates, removal, sharing with the class afterwards, clearing, validation, hidden entries skipped, other facilitators and participants refused); participant emails (agreement and email checks, add, change, remove, facilitator list and spreadsheet with UTF-8 mark, spreadsheet-safe cells, private to the session's facilitators, absent from exports and AI input, switch off, removed people not listed, duplicate copies the setting, empty list file, download recorded in the History).
+
+## Update: third revision
+
+`npm test`: **167 tests in 15 files, all passing** (163 before plus 4 in `tests/rich-text.test.ts`: every kind of mark and combination, lists and paragraphs, that script text and HTML are shown as plain text, that stray marks and ordinary asterisks or underscores are left alone, and the toolbar's wrap, list and clear-formatting helpers). The draft and submit button changes are interface changes over routes that were already tested; they were checked by hand in a browser.

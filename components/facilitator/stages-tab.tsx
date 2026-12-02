@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api, errText, ApiError } from "@/lib/client/api";
 import { uploadFile } from "@/lib/client/upload";
 import { Card, Button, TextField, Field, Alert, Badge, inputCls } from "@/components/ui";
+import { RichTextField } from "@/components/rich-text";
 import type { Detail, Act } from "./types";
 
 interface StageFull {
@@ -214,7 +215,7 @@ function StageCard({ st, all, d, gs, act, reload, prompts }: { st: StageFull; al
         {!live && <p className="mb-3 text-sm text-slate-700">Opening and closing parts is available once the session is started.</p>}
 
         <TextField label="Part title" value={title} onChange={setTitle} maxLength={100} />
-        <Field label="Instructions">{(id) => <textarea id={id} className={`${inputCls} min-h-24`} value={instr} maxLength={4000} onChange={(e) => setInstr(e.target.value)} />}</Field>
+        <RichTextField label="Instructions" value={instr} onChange={setInstr} hint="What participants read at the top of this part. Use the buttons to make text bold, italic or underlined, or to make lists. Save this part to apply it." />
         {isQa ? (
           <div className="mb-4 rounded-xl border border-line bg-surface-2 p-4 text-sm">
             <p className="font-semibold text-ink">Questions and answers page</p>

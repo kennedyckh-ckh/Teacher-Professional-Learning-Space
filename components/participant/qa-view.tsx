@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errText, ApiError } from "@/lib/client/api";
 import { Card, Button, Alert, Badge, inputCls } from "@/components/ui";
 import { timeText } from "@/components/participant/entry-view";
+import { RichText } from "@/components/rich-text";
 
 interface QaQ { id: string; body: string; votes: number; voted: boolean; mine: boolean; answered: boolean; hidden: boolean; createdAt: number }
 interface QaFeed { stage: { id: string; title: string; instructions: string; availability: string }; canAsk: boolean; blockedReason: { code: string; message: string } | null; questions: QaQ[]; stamp: string; limit: { body: number }; unchanged?: boolean }
@@ -73,7 +74,7 @@ export function QaView({ stageId }: { stageId: string }) {
       {err && <Alert kind="error">{err}</Alert>}
       {msg && <Alert kind="success">{msg}</Alert>}
       <Card>
-        {f.stage.instructions && <p className="mb-3 whitespace-pre-wrap">{f.stage.instructions}</p>}
+        {f.stage.instructions && <RichText text={f.stage.instructions} className="mb-3" />}
         {f.canAsk ? (
           <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
             <label htmlFor="qa-ask" className="mb-1 block text-lg font-semibold text-ink">Ask a question</label>

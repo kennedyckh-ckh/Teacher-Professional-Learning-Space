@@ -97,3 +97,14 @@ One more migration, `014_projector_only_and_emails`, again only adding columns a
 | 3 | “Share my email” for participants, facilitator list, copy and spreadsheet download, on/off switch, notice text | `lib/handlers/contacts.ts`, `components/facilitator/emails-card.tsx`, `components/facilitator/people-tab.tsx`, `app/session/page.tsx`, `app/notice/page.tsx` |
 
 New tests: `tests/projector-contacts.test.ts` (9). Total: 163 tests. `docs/ROUTES.txt` and `docs/SCHEMA.sql` regenerated.
+
+## 9. Third revision (drafts and instruction formatting)
+
+No database change and no new settings.
+
+| # | Change | Main files |
+|---|---|---|
+| 1 | Draft saving is the main action for individual answers; confirmation before submitting; draft count and “Submit all my drafts” | `components/participant/entry-editor.tsx`, `app/session/stage/[id]/page.tsx` |
+| 2 | Bold, italic, underline and lists in instructions, with a toolbar and preview | `lib/rich-text.ts`, `components/rich-text.tsx`, `components/facilitator/stages-tab.tsx`, participant pages |
+
+New tests: `tests/rich-text.test.ts` (4). `vitest.config.ts` now lets tests render a React component to text. Total: 167 tests.

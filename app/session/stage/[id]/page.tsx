@@ -11,6 +11,7 @@ import { ReactionBar, CommentList, CommentBox } from "@/components/participant/e
 import type { Entry, EntryList, SaveState, StageDetail } from "@/components/participant/types";
 import { ClassLinks } from "@/components/participant/class-links";
 import { QaView } from "@/components/participant/qa-view";
+import { RichText } from "@/components/rich-text";
 
 const SAVE_TEXT: Record<SaveState, string> = {
   idle: "",
@@ -107,7 +108,15 @@ export default function StagePage({ params }: { params: Promise<{ id: string }> 
   };
   const individual = st.submitMode === "individual";
   const submitOne = async (e: Entry) => {
+    if (!confirm("Submit this answer?\n\nOnce submitted it counts, and you cannot change it unless your facilitator returns it. Choose Cancel to keep it as a draft.")) return;
     try { await api("POST", `/entries/${e.id}/submit`, {}); setSave({ s: "saved", msg: "Submitted." }); void poll(true); } catch (er) { setError(errText(er)); }
+  };
+  const submitAllDrafts = async (drafts: Entry[]) => {
+    if (!confirm(`Submit all ${drafts.length} of your drafts?\n\nOnce submitted they count, and you cannot change them unless your facilitator returns them.`)) return;
+    let failed = 0;
+    for (const d of drafts) { try { await api("POST", `/entries/${d.id}/submit`, {}); } catch { failed++; } }
+    setSave({ s: failed ? "error" : "saved", msg: failed ? `${failed} could not be submitted. The rest were.` : `${drafts.length} answers submitted.` });
+    void poll(true);
   };
   const WallLink = ({ q, label }: { q: { id: string; wall?: string }; label: string }) => {
     if (!q.wall || q.wall === "off") return null;
@@ -138,12 +147,12 @@ export default function StagePage({ params }: { params: Promise<{ id: string }> 
       {offline && <Alert kind="warning">You appear to be offline. Entries already saved are safe. We will keep trying to reconnect.</Alert>}
       {error && <Alert kind="error">{error}</Alert>}
       {!canWrite && list.blockedReason && <Alert kind="info">{list.blockedReason.message}</Alert>}
-      <div role="status" aria-live="polite" className="mb-3 min-h-6 text-sm font-semibold">{save.s !== "idle" && `${SAVE_TEXT[save.s]}${save.msg ? ` ${save.msg}` : ""}`}</div>
+      <div role="status" aria-live="polite" className="mb-3 min-h-6 text-sm font-semibold">{save.s !== "idle" && `${SAVE_TEXT[save.s].replaceAll("Save entry", individual ? "Save draft" : "Save entry")}${save.msg ? ` ${save.msg}` : ""}`}</div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            {st.instructions && <p className="mb-3 whitespace-pre-wrap">{st.instructions}</p>}
+            {st.instructions && <RichText text={st.instructions} className="mb-3" />}
             {(detail.questions.length > 0 || detail.hiddenQuestions > 0) && (
               <>
                 <h2 className="mb-2 text-xl text-ink">Guiding questions</h2>
@@ -229,7 +238,18 @@ export default function StagePage({ params }: { params: Promise<{ id: string }> 
           {individual ? (
             <Card label="How to submit">
               <h2 className="mb-1 text-xl font-semibold">Submit each answer on its own</h2>
-              <p className="text-sm text-slate-700">In this part there is no group submission. Submit each of your answers when it is ready; your other answers and your teammates' answers are not affected. {(() => { const mine = list.entries.filter((e) => e.mine); const done = mine.filter((e) => e.submittedAt).length; return mine.length ? <strong>You have submitted {done} of your {mine.length} {mine.length === 1 ? "answer" : "answers"}.</strong> : null; })()}</p>
+              <p className="text-sm text-slate-700">In this part there is no group submission. Save drafts as you go, and submit each answer when it is ready; your other answers and your teammates' answers are not affected.</p>
+              {(() => {
+                const mine = list.entries.filter((e) => e.mine);
+                const drafts = mine.filter((e) => !e.submittedAt);
+                if (!mine.length) return null;
+                return (
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <p className="text-sm"><strong>{mine.length - drafts.length} submitted · {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}</strong>{drafts.length > 0 && " (drafts do not count until you submit them)"}</p>
+                    {drafts.length > 1 && canWrite && editing === null && <Button variant="secondary" onClick={() => void submitAllDrafts(drafts)}>Submit all my drafts ({drafts.length})</Button>}
+                  </div>
+                );
+              })()}
             </Card>
           ) : st.groupSubmissionVisible === false ? null : <SubmitPanel stageId={st.id} groupName="your group" sub={list.submission} canWrite={canWrite || list.submission.status === "reopened"} busyEditing={editing !== null || save.s === "saving" || save.s === "unsaved"} onSubmitted={() => void poll(true)} />}
         </div>

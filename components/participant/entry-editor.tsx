@@ -52,13 +52,14 @@ export function EntryEditor({ detail, editing, presetQuestionId, onDone, onState
   }, []);
 
   async function save(overrideBase?: number, submit = false) {
+    if (submit && !confirm("Submit this answer?\n\nOnce submitted it counts, and you cannot change it unless your facilitator returns it. Choose Cancel and press “Save draft” if you want to keep working on it.")) return;
     setBusy(true); setError(""); onState("saving");
     const payload = { kind, body, tags, submit: submit || undefined, questionId: questionId || null, choice: isChoice ? choice : null, table: kind === "table" ? table : undefined, attachmentId: attachment?.id ?? null };
     try {
       if (editing) await api("PATCH", `/entries/${editing.id}`, { ...payload, baseVersion: overrideBase ?? base });
       else await api("POST", `/stages/${st.id}/entries`, { ...payload, clientKey: key.current });
       dirty.current = false; setConflict(null);
-      onState("saved", submit ? "Submitted." : undefined);
+      onState("saved", submit ? "Submitted." : individual ? "Draft saved. It is not submitted yet, so it does not count until you submit it." : undefined);
       onDone();
     } catch (e) {
       if (e instanceof ApiError && e.code === "edit_conflict") {
@@ -154,12 +155,13 @@ export function EntryEditor({ detail, editing, presetQuestionId, onDone, onState
           )}
         </div>
       )}
-      {individual && <p className="mb-2 text-sm text-muted">Submit sends this answer on its own; your other answers are not affected. Once submitted you cannot change it unless your facilitator returns it. A draft is saved but not counted yet.</p>}
+      {individual && <p className="mb-3 rounded-lg bg-surface-2 p-3 text-sm text-ink ring-1 ring-line"><strong>Take your time.</strong> “Save draft” keeps this answer so you can come back and change it; it does not count yet. Press “Submit this answer” only when you are ready: after that it is locked unless your facilitator returns it.</p>}
+      {!individual && detail.stage.groupSubmissionVisible !== false && <p className="mb-3 text-sm text-muted">Saving keeps your work as a draft for your group. Your group hands everything in together later.</p>}
       <div className="flex flex-wrap gap-2">
         {individual ? (
           <>
-            <Button disabled={busy || !choiceOk || (kind === "text" && !body.trim())} onClick={() => void save(undefined, true)}>{busy ? "Saving…" : "Submit this answer"}</Button>
-            <Button type="submit" variant="secondary" disabled={busy || !choiceOk || (kind === "text" && !body.trim())}>Save as draft</Button>
+            <Button type="submit" disabled={busy || !choiceOk || (kind === "text" && !body.trim())}>{busy ? "Saving…" : "Save draft"}</Button>
+            <Button variant="secondary" disabled={busy || !choiceOk || (kind === "text" && !body.trim())} onClick={() => void save(undefined, true)}>Submit this answer</Button>
           </>
         ) : <Button type="submit" disabled={busy || !choiceOk || (kind === "text" && !body.trim())}>{busy ? "Saving…" : isChoice ? "Save my answer" : "Save entry"}</Button>}
         <Button variant="secondary" disabled={busy} onClick={() => { if (!dirty.current || confirm("Discard your changes to this entry?")) { dirty.current = false; onState("idle"); onDone(); } }}>Cancel</Button>
