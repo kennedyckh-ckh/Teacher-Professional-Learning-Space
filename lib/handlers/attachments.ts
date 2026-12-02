@@ -27,7 +27,7 @@ function access(ctx: Ctx, att: Record<string, unknown>): Access {
   if (att.purpose === "entry") {
     if (p.group_id && p.group_id === att.group_id) return "full";
     // someone else's picture is visible only through a publication that is currently shared
-    const shared = get("SELECT 1 AS x FROM publications WHERE session_id=? AND unpublished_at IS NULL AND attachment_ids_json LIKE ?", str(att.session_id), `%"${str(att.id)}"%`);
+    const shared = get("SELECT 1 AS x FROM publications WHERE session_id=? AND unpublished_at IS NULL AND board_hidden=0 AND attachment_ids_json LIKE ?", str(att.session_id), `%"${str(att.id)}"%`);
     if (shared) return "published";
     // a picture on a card of a class wall the participant can open
     try { return attachmentOnClassWall(requireParticipant(ctx, { allowArchived: true }), str(att.id)) ? "published" : null; } catch { return null; }

@@ -44,7 +44,7 @@ export function sessionView(s: Row) {
   return {
     id: s.id, title: s.title, joinCode: s.join_code, joiningOpen: !!num(s.joining_open), earlyJoin: !!num(s.early_join),
     status: s.status, groupJoinMode: s.group_join_mode, submitPolicy: s.submit_policy, participantFields: parseFields(s.participant_fields_json),
-    anonymiseDefault: !!num(s.anonymise_default), reactionConfig: reactionConfig(s), critiqueConfig: critiqueConfig(s), aiCriteria: parseJson(s.ai_criteria_json, null), template: s.template, myRole: s.my_role, createdAt: s.created_at, startedAt: s.started_at, archivedAt: s.archived_at,
+    anonymiseDefault: !!num(s.anonymise_default), collectEmails: !!num(s.collect_emails), reactionConfig: reactionConfig(s), critiqueConfig: critiqueConfig(s), aiCriteria: parseJson(s.ai_criteria_json, null), template: s.template, myRole: s.my_role, createdAt: s.created_at, startedAt: s.started_at, archivedAt: s.archived_at,
   };
 }
 
@@ -148,7 +148,7 @@ export function createSession(userId: string, p: NewSession, taskId: string | nu
   const id = newId("ses");
   tx(() => {
     run(
-      "INSERT INTO sessions(id,title,join_code,owner_id,group_join_mode,submit_policy,participant_fields_json,template,task_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO sessions(id,title,join_code,owner_id,group_join_mode,submit_policy,participant_fields_json,template,task_id,collect_emails,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,1,?,?)",
       id, p.title, newJoinCode(), userId, p.mode, p.policy, JSON.stringify(p.fields), template.key, taskId, now(), now()
     );
     run("INSERT INTO session_facilitators(session_id,user_id,role,added_at) VALUES(?,?,'owner',?)", id, userId, now());

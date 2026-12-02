@@ -1,6 +1,6 @@
 # Permission matrix
 
-Every rule below is enforced **on the server**, in the route code, not by hiding buttons. The list of all 128 endpoints is in `ROUTES.txt` (generated from the running code with `npm run routes`).
+Every rule below is enforced **on the server**, in the route code, not by hiding buttons. The list of all 136 endpoints is in `ROUTES.txt` (generated from the running code with `npm run routes`).
 The automated test `tests/hardening.test.ts` calls every endpoint with no sign-in, with only a participant's sign-in, and with only a facilitator's sign-in, and fails if anything answers that should not.
 
 **Roles**
@@ -121,3 +121,14 @@ A Teacher Educator can share ready-made session setups (“template tasks”) wi
 | See the group submission panel and group response box in a part | Only when the facilitator has switched group submission on for that part | – |
 | Submit a group's work in a part where it is off | – (refused: “group submission hidden”) | – |
 | Switch group submission on or off for a part | – | Yes |
+
+## Showing work on the projector, and participant emails
+
+| Action | Visitor | Participant | Co-fac. / Owner |
+|---|---|---|---|
+| Show chosen responses on the projector in one step (“Show selected on projector”), or take everything off it | – | – | Yes |
+| See a response shown that way on their own device | – | No: it is “projector only” and never appears on the class board, in reactions or in picture access | n/a |
+| Share a projector-only response with the class as well | – | – | Yes |
+| Add, change or remove their own name and email (“Share my email”), while the facilitator has the button switched on | – | Own only | – |
+| See the list of shared emails, download it as a spreadsheet, switch the button on or off | – | – | Yes (the session's own facilitators only; each download is recorded in the History) |
+| See emails in the session export, in AI input, on the projector or on the class board | – | – | Never |

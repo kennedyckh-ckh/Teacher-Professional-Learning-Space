@@ -84,3 +84,11 @@ A Teacher Educator creates a task (settings identical to “New session”, plus
 ## AI analysis with incomplete work
 
 By default the analysis uses the work that exists: submitted work where a group (or person) has submitted, and current drafts where not. The facilitator can untick this to analyse submitted work only. The request tells the model the work may be incomplete and lists how many entries each group contributed (as Group A, B…, never real names). A request is refused only when the selection contains no written entries at all.
+
+## Showing work on the projector
+
+In the Contributions tab the facilitator ticks responses (optionally after choosing a part and a question) and presses **Show selected on projector**, or **Show on projector** on one response, or **Show all shown on projector**. Each becomes a frozen copy labelled like shared work (group names or “Sample Response N”) and appears in the projector's Shared view (key 4). These copies are **projector only**: they are not on the participants' class board. In the Sharing tab they are marked “Projector only”, and **Also share with the class** puts one on the board. **Remove from projector** on a projector-only item removes it completely; on an item that is also shared with the class it only takes it off the screen. **Take everything off the projector** does this for all items at once. Entries the facilitator has hidden from the group are skipped.
+
+## Participant emails
+
+New sessions show participants a **Share my email** card on their session page (sessions made before this version have it off). A participant types a name and email, ticks that they understand who will see it, and can change or remove it later. The facilitator sees the list in the People tab, can copy all addresses, download them as a spreadsheet (UTF-8 CSV, formula-safe) and switch the button on or off (emails already shared are kept). Removed participants are not listed. Deleting a session deletes its emails with it. The list is kept apart from session data: never in exports, AI input, the projector or the class board.

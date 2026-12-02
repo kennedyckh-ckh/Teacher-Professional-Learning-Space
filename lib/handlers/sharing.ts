@@ -33,6 +33,8 @@ route("POST", "/sessions/:id/publications", (ctx) => {
   const built = buildContent(str(s.id), type, sourceId);
   if (!built) throw notFound("That item was not found in this session.");
   const id = upsertPublication({ sessionId: str(s.id), userId: u.id, type, sourceId, content: built.content, version: built.version, groupId: built.groupId, stageId: built.stageId, mode });
+  // Sharing with the class (as opposed to showing on the projector only) puts it on the participants' board.
+  run("UPDATE publications SET board_hidden=0 WHERE id=?", id);
   return { id };
 });
 
@@ -52,9 +54,54 @@ route("POST", "/publications/:pid/present", (ctx) => {
   mustBeEditable(session);
   const present = bool(obj(ctx.req.body).present, "present");
   if (present && pub.unpublished_at) throw conflict("Publish this item again before showing it on the projector.", "unpublished");
-  run("UPDATE publications SET present=? WHERE id=?", present ? 1 : 0, str(pub.id));
+  // An item that only ever existed for the projector goes away completely when it is taken off the projector.
+  if (!present && num(pub.board_hidden) === 1) run("UPDATE publications SET present=0, unpublished_at=? WHERE id=?", now(), str(pub.id));
+  else run("UPDATE publications SET present=? WHERE id=?", present ? 1 : 0, str(pub.id));
   audit("facilitator", u.id, present ? "approved_for_projector" : "removed_from_projector", { sessionId: str(session.id), target: str(pub.id) });
   return { ok: true };
+});
+
+/**
+ * One step from "I chose these responses" to "they are on the projector". Each chosen entry becomes a frozen copy that only
+ * the projector shows (not the participants' board), labelled the way the session labels shared work. An entry that is
+ * already shared with the class keeps its place on the board and is simply approved for the projector too.
+ */
+route("POST", "/sessions/:id/projector/show", (ctx) => {
+  const u = requireStaff(ctx);
+  const s = facilitatorSession(ctx, ctx.params.id);
+  mustBeEditable(s);
+  const b = obj(ctx.req.body);
+  if (!Array.isArray(b.entryIds) || b.entryIds.length < 1 || b.entryIds.length > 50) throw badRequest("Choose between 1 and 50 responses to show.");
+  const ids = [...new Set(b.entryIds.map((x) => text(x, "entry", { max: 60 })))];
+  const mode = num(s.anonymise_default) ? "anonymous" : "group";
+  let shown = 0;
+  let skipped = 0;
+  tx(() => {
+    for (const entryId of ids) {
+      const built = buildContent(str(s.id), "entry", entryId);
+      // Entries the facilitator has hidden from the group are not put on the screen either.
+      const hidden = get("SELECT 1 AS x FROM entries WHERE id=? AND hidden_at IS NOT NULL", entryId);
+      if (!built || hidden) { skipped++; continue; }
+      const prior = get("SELECT * FROM publications WHERE session_id=? AND source_type='entry' AND source_id=?", str(s.id), entryId);
+      const onBoard = !!prior && !prior.unpublished_at && num(prior.board_hidden) === 0;
+      const pid = onBoard ? str(prior!.id) : upsertPublication({ sessionId: str(s.id), userId: u.id, type: "entry", sourceId: entryId, content: built.content, version: built.version, groupId: built.groupId, stageId: built.stageId, mode });
+      run("UPDATE publications SET present=1, board_hidden=? WHERE id=?", onBoard ? 0 : 1, pid);
+      audit("facilitator", u.id, "approved_for_projector", { sessionId: str(s.id), target: pid });
+      shown++;
+    }
+  });
+  return { shown, skipped };
+});
+
+/** Takes everything off the projector. Items that existed only for the projector are removed; items shared with the class stay on the board. */
+route("POST", "/sessions/:id/projector/clear", (ctx) => {
+  const u = requireStaff(ctx);
+  const s = facilitatorSession(ctx, ctx.params.id);
+  mustBeEditable(s);
+  const t = now();
+  const r = run("UPDATE publications SET present=0, unpublished_at=CASE WHEN board_hidden=1 THEN ? ELSE unpublished_at END WHERE session_id=? AND present=1", t, str(s.id));
+  audit("facilitator", u.id, "projector_cleared", { sessionId: str(s.id), detail: { removed: r.changes } });
+  return { removed: r.changes };
 });
 
 /** One toggle for every shared item: group labels or anonymous labels ("Sample Response 3"). */
@@ -76,7 +123,7 @@ function facilitatorPubRow(p: Row, counts: { total: number; byType: Record<strin
   const cur = sourceVersionOf(str(p.source_type), str(p.source_id));
   return {
     id: p.id, sourceType: p.source_type, sourceId: p.source_id, status: p.unpublished_at ? "unpublished" : "published", labelMode: p.label_mode, labelNo: num(p.label_no),
-    present: !!num(p.present), publishedAt: num(p.published_at), updatedAt: num(p.updated_at),
+    present: !!num(p.present), projectorOnly: num(p.board_hidden) === 1, publishedAt: num(p.published_at), updatedAt: num(p.updated_at),
     // true when the live source no longer matches what is published (edited, hidden, deleted)
     differsFromSource: !cur || cur.version !== str(p.source_version),
     internal: c.internal, preview: publicView(p), reactions: counts,
@@ -118,7 +165,7 @@ route("POST", "/comments/:id/moderate", (ctx) => {
 /* ===================== participants: class board, reactions, comments ===================== */
 
 function livePublication(pc: ParticipantCtx, id: string): Row {
-  const p = get("SELECT * FROM publications WHERE id=? AND session_id=? AND unpublished_at IS NULL", id, str(pc.session.id));
+  const p = get("SELECT * FROM publications WHERE id=? AND session_id=? AND unpublished_at IS NULL AND board_hidden=0", id, str(pc.session.id));
   if (!p) throw notFound("Shared item not found");
   return p;
 }
@@ -127,7 +174,7 @@ route("GET", "/board", (ctx) => {
   const pc = requireParticipant(ctx, { allowArchived: true });
   const rcfg = reactionConfig(pc.session);
   const ccfg = critiqueConfig(pc.session);
-  const rows = all("SELECT * FROM publications WHERE session_id=? AND unpublished_at IS NULL ORDER BY label_no", str(pc.session.id));
+  const rows = all("SELECT * FROM publications WHERE session_id=? AND unpublished_at IS NULL AND board_hidden=0 ORDER BY label_no", str(pc.session.id));
   const ids = rows.map((r) => str(r.id));
   const me = str(pc.participant.id);
   const reacts = reactionSummary("publication", ids, me, rcfg);

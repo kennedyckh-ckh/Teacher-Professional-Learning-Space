@@ -85,3 +85,15 @@ Five changes were made on top of the earlier delivery. No environment variables 
 | 5 | AI analysis uses incomplete work | `lib/ai/analysis.ts`, `lib/handlers/ai.ts`, `components/facilitator/ai-tab.tsx` |
 
 Tests: `tests/educator.test.ts` is new (9 tests). `tests/helpers.ts` now creates test sessions with group submission shown (so the existing submission tests still describe submitting); `tests/ai.test.ts` has one test rewritten for the new AI default. Total: 154 tests. `docs/ROUTES.txt` (128 endpoints) and `docs/SCHEMA.sql` were regenerated.
+
+## 8. Second revision (simpler cover, projector button, participant emails)
+
+One more migration, `014_projector_only_and_emails`, again only adding columns and a table (existing data kept, automatic database copy first). No environment variables changed.
+
+| # | Change | Main files |
+|---|---|---|
+| 1 | Cover page reduced to the opening section, with no mention of video analysis | `app/page.tsx` |
+| 2 | “Show selected on projector” and related buttons; projector-only copies | `lib/handlers/sharing.ts`, `components/facilitator/contributions-tab.tsx`, `components/facilitator/sharing-tab.tsx` |
+| 3 | “Share my email” for participants, facilitator list, copy and spreadsheet download, on/off switch, notice text | `lib/handlers/contacts.ts`, `components/facilitator/emails-card.tsx`, `components/facilitator/people-tab.tsx`, `app/session/page.tsx`, `app/notice/page.tsx` |
+
+New tests: `tests/projector-contacts.test.ts` (9). Total: 163 tests. `docs/ROUTES.txt` and `docs/SCHEMA.sql` regenerated.

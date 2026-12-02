@@ -16,6 +16,7 @@ import "./timer";
 import "./wall";
 import "./qa";
 import "./tasks";
+import "./contacts";
 import { route } from "../router";
 import { get } from "../db";
 

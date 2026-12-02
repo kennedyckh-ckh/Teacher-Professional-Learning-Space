@@ -45,6 +45,9 @@ GET    /api/health
 POST   /api/join
 POST   /api/leave
 GET    /api/me
+DELETE /api/me/contact
+GET    /api/me/contact
+PUT    /api/me/contact
 GET    /api/me/recovery-code
 POST   /api/me/recovery-code
 GET    /api/me/timer
@@ -79,6 +82,9 @@ POST   /api/sessions/:id/ai/preview
 POST   /api/sessions/:id/archive
 GET    /api/sessions/:id/audit
 GET    /api/sessions/:id/comments
+GET    /api/sessions/:id/contacts
+GET    /api/sessions/:id/contacts/export
+POST   /api/sessions/:id/contacts/setting
 POST   /api/sessions/:id/duplicate
 GET    /api/sessions/:id/entries
 POST   /api/sessions/:id/entries/clear
@@ -96,6 +102,8 @@ POST   /api/sessions/:id/presentation
 POST   /api/sessions/:id/presentation/link
 POST   /api/sessions/:id/presentation/revoke
 GET    /api/sessions/:id/projector
+POST   /api/sessions/:id/projector/clear
+POST   /api/sessions/:id/projector/show
 GET    /api/sessions/:id/publications
 POST   /api/sessions/:id/publications
 GET    /api/sessions/:id/qa

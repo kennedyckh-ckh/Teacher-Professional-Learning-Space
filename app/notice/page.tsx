@@ -14,6 +14,7 @@ export default function NoticePage() {
           <li>The name you type, and any extra details your facilitator asks for (for example Class or Class Number). Two people can use the same name; each person gets a private identity.</li>
           <li>Your group, and everything you write or add: text, tables and pictures, with the time and your name. Location data inside photos is removed when you upload them.</li>
           <li>Your reactions and responses to other people's work.</li>
+          <li><strong>Your email, only if you choose to share it.</strong> On your session page, “Share my email” lets you give your facilitator a name and email so they can send you the files after the session. It is optional, and you can change or remove it at any time.</li>
           <li>A sign-in cookie on your device that keeps you signed in. Your internet address is used for a short time (up to a day) only to slow down people who guess codes.</li>
         </ul>
 
@@ -21,6 +22,7 @@ export default function NoticePage() {
         <ul className="list-disc space-y-1 pl-6">
           <li><strong>Your group</strong> sees your entries with your name.</li>
           <li><strong>The facilitators of this session</strong> see everything, with names.</li>
+          <li>A name and email you choose to share are seen <strong>only by the facilitators of this session</strong>. They are never shown to other participants, never put on the projector, never sent to an AI service, and not included in the session export. A facilitator can download the list to send the files, and that download is recorded.</li>
           <li><strong>Other groups</strong> see nothing of yours unless your facilitator chooses to share it. Shared work is normally shown without names (for example “Sample Response 3”), or with only a group name. The words or pictures themselves could still identify you, so think before you write.</li>
           <li>The facilitator may show chosen work on a projector for the room.</li>
           <li>The person who runs this server can technically reach the stored data. The platform does not give that access to other facilitators.</li>

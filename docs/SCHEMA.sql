@@ -166,6 +166,15 @@ CREATE TABLE groups(
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE participant_contacts(
+  participant_id TEXT PRIMARY KEY REFERENCES participants(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE participants(
   id TEXT PRIMARY KEY,
   session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -236,7 +245,7 @@ CREATE TABLE publications(
   published_by TEXT NOT NULL,
   published_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  unpublished_at INTEGER,
+  unpublished_at INTEGER, board_hidden INTEGER NOT NULL DEFAULT 0,
   UNIQUE(session_id, source_type, source_id),
   UNIQUE(session_id, label_no)
 );
@@ -315,7 +324,7 @@ CREATE TABLE sessions(
   updated_at INTEGER NOT NULL,
   started_at INTEGER,
   archived_at INTEGER
-, reaction_config_json TEXT NOT NULL DEFAULT '{"enabled":true,"scope":"both","types":[{"key":"like","label":"Like"},{"key":"heart","label":"Heart"},{"key":"thumbs","label":"Thumbs up"}]}', critique_config_json TEXT NOT NULL DEFAULT '{"enabled":true,"scope":"both","requireApproval":false,"prompts":[{"key":"clarify","label":"Ask a clarifying question","enabled":true},{"key":"evidence","label":"Point to supporting evidence","enabled":true},{"key":"alternative","label":"Offer an alternative interpretation","enabled":true},{"key":"improve","label":"Suggest an improvement","enabled":true}]}', ai_criteria_json TEXT NOT NULL DEFAULT '{"preset":"general","purpose":"","criteria":"Themes, contrasting perspectives, unresolved questions, next steps","language":"English","detail":"standard"}', task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL);
+, reaction_config_json TEXT NOT NULL DEFAULT '{"enabled":true,"scope":"both","types":[{"key":"like","label":"Like"},{"key":"heart","label":"Heart"},{"key":"thumbs","label":"Thumbs up"}]}', critique_config_json TEXT NOT NULL DEFAULT '{"enabled":true,"scope":"both","requireApproval":false,"prompts":[{"key":"clarify","label":"Ask a clarifying question","enabled":true},{"key":"evidence","label":"Point to supporting evidence","enabled":true},{"key":"alternative","label":"Offer an alternative interpretation","enabled":true},{"key":"improve","label":"Suggest an improvement","enabled":true}]}', ai_criteria_json TEXT NOT NULL DEFAULT '{"preset":"general","purpose":"","criteria":"Themes, contrasting perspectives, unresolved questions, next steps","language":"English","detail":"standard"}', task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL, collect_emails INTEGER NOT NULL DEFAULT 0);
 
 CREATE TABLE stage_questions(
   id TEXT PRIMARY KEY,
@@ -420,6 +429,8 @@ CREATE INDEX idx_entries_gs ON entries(group_id, stage_id);
 CREATE INDEX idx_entries_question_choice ON entries(question_id, choice);
 
 CREATE INDEX idx_groups_session ON groups(session_id);
+
+CREATE INDEX idx_participant_contacts_session ON participant_contacts(session_id);
 
 CREATE INDEX idx_participants_group ON participants(group_id, status);
 

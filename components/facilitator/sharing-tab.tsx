@@ -7,7 +7,7 @@ import { ReactionIcon, ICON_CHOICES } from "@/components/reaction-icon";
 import type { Detail, Act } from "./types";
 
 interface Pub {
-  id: string; sourceType: string; sourceId: string; status: "published" | "unpublished"; labelMode: "group" | "anonymous"; labelNo: number; present: boolean; publishedAt: number; updatedAt: number; differsFromSource: boolean;
+  id: string; sourceType: string; sourceId: string; status: "published" | "unpublished"; labelMode: "group" | "anonymous"; labelNo: number; present: boolean; projectorOnly?: boolean; publishedAt: number; updatedAt: number; differsFromSource: boolean;
   internal: { groupName: string | null; authors: { id: string; name: string }[] };
   preview: { label: string; stageTitle: string; entries: { questionText: string | null; choice?: string | null; body: string; table: { columns: string[]; rows: string[][] } | null; tags: string[]; attachmentId: string | null }[]; synthesis: string | null };
   reactions: { total: number; byType: Record<string, number> };
@@ -46,7 +46,7 @@ export function SharingTab({ d, act }: { d: Detail; act: Act }) {
 
       <Card>
         <h2 className="mb-1 text-xl font-semibold">Shared with the class</h2>
-        <p className="mb-3 text-sm text-slate-800">Choose what to share from the Contributions tab (single entries) or the Progress tab (a group's submitted version). A shared item is a frozen copy: later edits stay private until you update it. Nothing is shared automatically.</p>
+        <p className="mb-3 text-sm text-slate-800">Choose what to share from the Contributions tab (single entries) or the Progress tab (a group's submitted version). “Show on projector” in the Contributions tab puts chosen responses on the projector only; they appear here as “Projector only” and you can also share them with the class. A shared item is a frozen copy: later edits stay private until you update it. Nothing is shared automatically.</p>
         <div className="mb-3 flex flex-wrap items-end gap-3">
           <Field label="Show shared items in order of">
             {(id) => <select id={id} className={inputCls} value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">When shared</option><option value="reactions">Most reactions in total</option>{types.map((t) => <option key={t.key} value={`type:${t.key}`}>Most “{t.label}”</option>)}</select>}
@@ -63,7 +63,7 @@ export function SharingTab({ d, act }: { d: Detail; act: Act }) {
               <li key={it.id} className="rounded-lg border border-line p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <strong>{it.preview.label}</strong>
-                  <Badge tone={it.status === "published" ? "green" : "gray"}>{it.status === "published" ? "Shared" : "Not shared (unpublished)"}</Badge>
+                  <Badge tone={it.status === "published" ? (it.projectorOnly ? "blue" : "green") : "gray"}>{it.status === "published" ? (it.projectorOnly ? "Projector only" : "Shared") : "Not shared (unpublished)"}</Badge>
                   <Badge>{it.sourceType === "submission" ? "Group submission" : "Entry"}</Badge>
                   <Badge>{it.labelMode === "anonymous" ? "Anonymous label" : "Group label"}</Badge>
                   {it.differsFromSource && <Badge tone="amber">Source has changed since sharing</Badge>}
@@ -74,6 +74,7 @@ export function SharingTab({ d, act }: { d: Detail; act: Act }) {
                   <Button variant="secondary" onClick={() => setPreview(preview?.id === it.id ? null : it)}>{preview?.id === it.id ? "Hide preview" : "Preview what the class sees"}</Button>
                   {(it.differsFromSource || it.status === "unpublished") && <Button variant="secondary" disabled={archived} onClick={() => { if (confirm(it.status === "unpublished" ? "Share this again with the current version?" : "Update the shared copy to the current version? The class will see the new text.")) void run(() => api("POST", `/sessions/${sid}/publications`, { sourceType: it.sourceType, sourceId: it.sourceId, labelMode: it.labelMode }), "Shared copy updated."); }}>{it.status === "unpublished" ? "Share again" : "Update shared copy"}</Button>}
                   {it.status === "published" && <Button variant="secondary" disabled={archived} onClick={() => void run(() => api("POST", `/publications/${it.id}/present`, { present: !it.present }), it.present ? "Removed from the projector." : "Approved for the projector.")}>{it.present ? "Remove from projector" : "Show on projector"}</Button>}
+                  {it.status === "published" && it.projectorOnly && <Button variant="secondary" disabled={archived} onClick={() => { if (confirm("Also share this with the whole class? Participants will then see it on the class board on their own devices.")) void run(() => api("POST", `/sessions/${sid}/publications`, { sourceType: it.sourceType, sourceId: it.sourceId, labelMode: it.labelMode }), "Shared with the class as well."); }}>Also share with the class</Button>}
                   {it.status === "published" && <Button variant="danger" disabled={archived} onClick={() => { if (confirm("Stop sharing this? It disappears from the class board and projector. It cannot take back screenshots or anything already downloaded.")) void run(() => api("POST", `/publications/${it.id}/unpublish`, {}), "Stopped sharing."); }}>Stop sharing</Button>}
                 </div>
                 {preview?.id === it.id && (

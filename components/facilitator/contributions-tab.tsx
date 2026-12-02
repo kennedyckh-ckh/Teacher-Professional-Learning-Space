@@ -56,6 +56,25 @@ export function ContributionsTab({ d, act }: { d: Detail; act: Act }) {
     void act(async () => { await api("POST", `/sessions/${d.session.id}/entries/clear`, { all: true, confirm: true, stageId: stageId || undefined, groupId: groupId || undefined, questionId: stageId && questionId ? questionId : undefined }); setSel(new Set()); }, `All responses in ${scopeText} cleared.`).then(load);
   };
   const individualStage = (id: string) => d.stages.find((s) => s.id === id)?.submitMode === "individual";
+  // One step to the projector: each chosen response becomes a copy that only the projector shows (see the Sharing tab to also share it with the class).
+  // The confirmation is shown right beside the buttons, because the page may be scrolled down a long list.
+  const [pmsg, setPmsg] = useState("");
+  const [onScreen, setOnScreen] = useState<Set<string>>(new Set());
+  const showOnProjector = async (ids: string[]) => {
+    const chosen = ids.slice(0, 50);
+    if (!chosen.length) return;
+    setPmsg(""); 
+    try {
+      const r = await api<{ shown: number; skipped: number }>("POST", `/sessions/${d.session.id}/projector/show`, { entryIds: chosen });
+      setOnScreen((cur) => new Set([...cur, ...chosen]));
+      setPmsg(`${r.shown} ${r.shown === 1 ? "response is" : "responses are"} now on the projector${ids.length > 50 ? " (the first 50 of the ones you chose)" : ""}${r.skipped ? `; ${r.skipped} could not be shown` : ""}. In the projector view choose “Shared” (key 4) and use the arrow keys to step through them.`);
+    } catch (e) { setErr(errText(e)); }
+  };
+  const clearProjector = async () => {
+    if (!confirm("Take everything off the projector? Responses that were only on the projector are removed. Anything you shared with the class stays on the class board.")) return;
+    setPmsg("");
+    try { await api("POST", `/sessions/${d.session.id}/projector/clear`, {}); setOnScreen(new Set()); setPmsg("The projector is clear."); } catch (e) { setErr(errText(e)); }
+  };
 
   return (
     <div>
@@ -71,10 +90,24 @@ export function ContributionsTab({ d, act }: { d: Detail; act: Act }) {
         <p className="text-sm text-slate-700">You see every group's entries with the author's name. Participants only ever see their own group's entries until you share something.</p>
       </Card>
       {entries && entries.length > 0 && (
-        <Card className="mb-4" label="Clear responses">
+        <Card className="mb-4" label="Choose responses">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5" checked={sel.size > 0 && sel.size === entries.length} ref={(el) => { if (el) el.indeterminate = sel.size > 0 && sel.size < entries.length; }} onChange={(e) => setSel(e.target.checked ? new Set(entries.map((x) => x.id)) : new Set())} /> Select all shown ({entries.length})</label>
-            <span className="text-sm text-muted">{sel.size} selected</span>
+            <span className="text-sm text-muted">{sel.size} selected. Tick the responses you want, then choose what to do with them.</span>
+          </div>
+          <div className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/50 p-3 sm:p-4">
+            <p className="mb-2 font-semibold text-ink"><span aria-hidden="true">▶ </span>Show on the projector</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button disabled={archived || sel.size === 0} onClick={() => void showOnProjector([...sel])}>Show selected on projector{sel.size ? ` (${sel.size})` : ""}</Button>
+              <Button variant="secondary" disabled={archived || entries.every((x) => x.hidden)} onClick={() => void showOnProjector(entries.filter((x) => !x.hidden).map((x) => x.id))}>Show all shown on projector</Button>
+              <Button variant="secondary" disabled={archived} onClick={() => void clearProjector()}>Take everything off the projector</Button>
+              <a href={`/facilitator/sessions/${d.session.id}/projector`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-brand-strong underline">Open projector view <span className="sr-only">(opens in a new window)</span></a>
+            </div>
+            {pmsg && <div className="mt-3"><Alert kind="success">{pmsg}</Alert></div>}
+            <p className="mt-2 text-sm text-muted">Pick a part (and a question) above to narrow the list first. The projector shows each response as a copy, labelled the way you share work with the class (group names or “Sample Response 3”). Participants do not see these on their own devices unless you also share them with the class.</p>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+            <span className="text-sm font-semibold text-ink">Clear responses</span>
             <span className="ml-auto flex flex-wrap gap-2">
               <Button variant="secondary" disabled={archived || sel.size === 0} onClick={clearSelected}>Clear selected{sel.size ? ` (${sel.size})` : ""}</Button>
               <Button variant="danger" disabled={archived} onClick={clearAll}>Clear all responses{stageId || groupId ? " shown" : ""}</Button>
@@ -92,6 +125,7 @@ export function ContributionsTab({ d, act }: { d: Detail; act: Act }) {
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="flex flex-wrap items-center gap-x-1"><input type="checkbox" className="mr-2 h-5 w-5" aria-label={`Select the response by ${e.authorName} from ${timeText(e.updatedAt)}`} checked={sel.has(e.id)} onChange={(ev) => toggle(e.id, ev.target.checked)} /><strong>{e.authorName}</strong> · {gname(e.groupId)} · {sname(e.stageId)} · {timeText(e.updatedAt)} · version {e.version} {e.reactions && e.reactions.total > 0 && <Badge>{e.reactions.total} reactions</Badge>} {e.hidden && <Badge tone="red">Hidden from group</Badge>} {individualStage(e.stageId) && (e.submittedAt ? <Badge tone="green">Submitted</Badge> : <Badge tone="amber">Draft, not submitted</Badge>)}</span>
                   <span className="flex flex-wrap gap-2">
+                    <Button disabled={d.session.status === "archived" || e.hidden} aria-label={`Show the response by ${e.authorName} on the projector`} onClick={() => void showOnProjector([e.id])}>{onScreen.has(e.id) ? "✓ On the projector" : "Show on projector"}</Button>
                     <Button variant="secondary" disabled={d.session.status === "archived" || e.hidden} onClick={() => { if (confirm("Share this entry with the whole class? It becomes a frozen copy. Check the text for anything that could identify someone.")) void act(() => api("POST", `/sessions/${d.session.id}/publications`, { sourceType: "entry", sourceId: e.id, labelMode: d.session.anonymiseDefault ? "anonymous" : "group" }), "Shared with the class. Manage it on the Sharing tab."); }}>Share with class</Button>
                     {individualStage(e.stageId) && e.submittedAt && <Button variant="secondary" disabled={d.session.status === "archived"} onClick={() => { if (confirm(`Return this answer to ${e.authorName} so they can change it? It stops counting in the class results until they submit it again.`)) void act(() => api("POST", `/entries/${e.id}/return`, {}), "Answer returned. The participant can change it and submit again.").then(load); }}>Return to participant</Button>}
                     <Button variant="secondary" disabled={d.session.status === "archived"} onClick={() => void act(() => api("POST", `/entries/${e.id}/hide`, { hidden: !e.hidden }), e.hidden ? "Entry is visible to the group again." : "Entry hidden from the group.").then(load)}>{e.hidden ? "Show to group again" : "Hide from group"}</Button>

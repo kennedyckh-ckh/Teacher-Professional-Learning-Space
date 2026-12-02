@@ -24,8 +24,8 @@ route("POST", "/sessions/:id/duplicate", (ctx) => {
   try {
     tx(() => {
       run(
-        "INSERT INTO sessions(id,title,join_code,joining_open,early_join,status,owner_id,group_join_mode,submit_policy,participant_fields_json,anonymise_default,template,reaction_config_json,critique_config_json,ai_criteria_json,created_at,updated_at) VALUES(?,?,?,1,?,'setup',?,?,?,?,?,?,?,?,?,?,?)",
-        id, title, newJoinCode(), num(src.early_join), u.id, str(src.group_join_mode), str(src.submit_policy), str(src.participant_fields_json), num(src.anonymise_default), str(src.template), str(src.reaction_config_json), str(src.critique_config_json), str(src.ai_criteria_json), now(), now()
+        "INSERT INTO sessions(id,title,join_code,joining_open,early_join,status,owner_id,group_join_mode,submit_policy,participant_fields_json,anonymise_default,template,reaction_config_json,critique_config_json,ai_criteria_json,collect_emails,created_at,updated_at) VALUES(?,?,?,1,?,'setup',?,?,?,?,?,?,?,?,?,?,?,?)",
+        id, title, newJoinCode(), num(src.early_join), u.id, str(src.group_join_mode), str(src.submit_policy), str(src.participant_fields_json), num(src.anonymise_default), str(src.template), str(src.reaction_config_json), str(src.critique_config_json), str(src.ai_criteria_json), num(src.collect_emails ?? 0), now(), now()
       );
       run("INSERT INTO session_facilitators(session_id,user_id,role,added_at) VALUES(?,?,'owner',?)", id, u.id, now());
 

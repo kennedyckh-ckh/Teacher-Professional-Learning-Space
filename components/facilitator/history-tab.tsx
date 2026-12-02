@@ -10,7 +10,7 @@ const LABEL: Record<string, string> = {
   session_duplicated: "Made a copy of the session", joining_opened: "Opened joining", joining_closed: "Closed joining", join_code_regenerated: "Made a new join code",
   co_facilitator_added: "Added a co-facilitator", co_facilitator_removed: "Removed a co-facilitator", group_created: "Added a group", group_updated: "Changed a group", group_deleted: "Deleted a group",
   representative_set: "Set a group representative", joined: "Joined", recovered_session: "Used a recovery code", recovery_code_issued: "Issued a new recovery code", recovery_code_replaced: "Replaced their recovery code",
-  participant_moved: "Moved a participant to another group", participant_removed: "Removed a participant", participant_restored: "Restored a participant",
+  contacts_exported: "Downloaded the list of participant emails", email_collection_on: "Showed the “Share my email” button", email_collection_off: "Hid the “Share my email” button", projector_cleared: "Took everything off the projector", participant_moved: "Moved a participant to another group", participant_removed: "Removed a participant", participant_restored: "Restored a participant",
   stage_availability_changed: "Opened, closed or locked a part", stage_updated: "Changed a part", proceed_override: "Opened a part although expected groups had not submitted",
   group_stage_setting_changed: "Changed a part for one group", question_added: "Added a question", question_updated: "Changed a question", question_removed: "Removed a question",
   resource_added: "Added a link", resource_file_added: "Added a file", resource_removed: "Removed a link or file", entry_hidden: "Hid an entry from its group", entry_unhidden: "Showed an entry again",

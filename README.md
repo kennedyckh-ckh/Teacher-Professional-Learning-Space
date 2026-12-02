@@ -12,10 +12,12 @@ Four things are kept separate on purpose: who wrote something (**individual auth
 
 | Change | Where to find it |
 |---|---|
-| **New cover page, “Teacher Professional Learning Space”**, in a blue and purple palette used across every page | `app/page.tsx`, `app/globals.css` |
+| **New, simpler cover page, “Teacher Professional Learning Space”**, in a blue and purple palette used across every page | `app/page.tsx`, `app/globals.css` |
 | **Teacher Educator accounts** (several allowed). An administrator creates them, or switches the role on for an existing account. They share **template tasks** with chosen facilitators; each facilitator starts their own session from a task. The educator sees who has started one, never the session or its work | `lib/handlers/tasks.ts`, `app/facilitator/educator/page.tsx`, `docs/PERMISSIONS.md` |
 | **Video Analysis template**: Part 1 Notice, Part 2 Interpret, Part 3 Next steps, plus Q&A. The facilitator labels the **Video Episode** (shown on every part, editable per part) and chooses the **noticing prompts** for each part from suggestions (“What did you notice?”, “Interpret your evidence.” and more) or writes their own | `lib/templates.ts`, `components/facilitator/video-options.tsx` |
 | **Group submission is hidden until the facilitator shows it.** New sessions start with it off, so people working individually see no group submit button or group response box. A switch in each part turns it on; the server refuses submissions while it is off, and nothing waits for a hidden submission | Parts tab, `lib/handlers/submissions.ts` |
+| **Show chosen work on the projector in one step.** Tick responses in the Contributions tab and press “Show selected on projector”. They go to the projector only (not the participants' board) | Contributions tab, `lib/handlers/sharing.ts` |
+| **“Share my email” for participants**, on their session page (not on the join page). Facilitators copy or download the list (spreadsheet) to send the files after the session; participants can change or remove theirs; the facilitator can switch the button off | `lib/handlers/contacts.ts`, `components/facilitator/emails-card.tsx`, `app/session/page.tsx` |
 | **AI analysis works with incomplete entries.** It now uses whatever has been written (drafts included) by default, tells the model the work may be incomplete, and shows the facilitator how much each group contributed. It only refuses when nothing at all has been written | `lib/ai/analysis.ts`, AI tab |
 
 ## Where to read next

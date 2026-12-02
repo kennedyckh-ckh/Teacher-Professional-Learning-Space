@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errText } from "@/lib/client/api";
 import { Card, Button, Alert, Badge, inputCls } from "@/components/ui";
+import { EmailsCard } from "./emails-card";
 import type { Detail, Act } from "./types";
 
 interface P { id: string; displayName: string; groupId: string | null; status: "active" | "removed"; fields: { label: string; value: string }[] }
@@ -20,6 +21,7 @@ export function PeopleTab({ d, act }: { d: Detail; act: Act }) {
     <div>
       {err && <Alert kind="error">{err}</Alert>}
       {code && <Alert kind="warning">New recovery code for {code.who}: <span className="select-all font-mono text-lg font-bold">{code.code}</span>. Shown only once. Pass it on privately. Their old code and signed-in devices no longer work.</Alert>}
+      <EmailsCard d={d} act={act} />
       <Card>
         <h2 className="mb-3 text-xl font-semibold">Participants {people && <Badge>{people.filter((p) => p.status === "active").length} active</Badge>}</h2>
         {!people ? <p role="status">Loading…</p> : people.length === 0 ? <p>Nobody has joined yet. Share the join code above.</p> : (

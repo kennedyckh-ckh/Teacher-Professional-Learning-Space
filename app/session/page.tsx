@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ParticipantTimer } from "@/components/timer";
 import { api, errText, ApiError } from "@/lib/client/api";
-import { Shell, Card, Button, Alert, Badge, LogoffButton, linkButtonCls } from "@/components/ui";
+import { Shell, Card, Button, Alert, Badge, LogoffButton, linkButtonCls, TextField } from "@/components/ui";
 
 interface Me {
   participant: { id: string; displayName: string; extra: { label: string; value: string }[] };
@@ -147,6 +147,7 @@ function ParticipantHomeInner() {
         <p className="mb-3 text-sm text-muted">Items your facilitator has chosen to share, where you can react and respond.</p>
         <Link href="/session/board" className={linkButtonCls}>Open the class board</Link>
       </Card>
+      <EmailCard archived={me.session.archived} />
       <RecoveryCard archived={me.session.archived} onError={setError} />
     </Shell>
   );
@@ -183,6 +184,68 @@ function WallsCard() {
           </li>
         ))}
       </ul>
+    </Card>
+  );
+}
+
+interface ContactInfo { enabled: boolean; contact: { name: string; email: string } | null; suggestedName: string; note: string }
+
+/**
+ * "Share my email": the participant chooses to give their facilitator a name and email, so the facilitator can send the
+ * files after the session. Optional, and the participant can change or remove it at any time.
+ */
+function EmailCard({ archived }: { archived: boolean }) {
+  const [info, setInfo] = useState<ContactInfo | null>(null);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [err, setErr] = useState("");
+  const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api<ContactInfo>("GET", "/me/contact").then(setInfo).catch(() => {}), []);
+  useEffect(() => { void load(); }, [load]);
+  if (!info || (!info.enabled && !info.contact)) return null;
+
+  const start = () => { setName(info.contact?.name ?? info.suggestedName); setEmail(info.contact?.email ?? ""); setAgree(false); setErr(""); setDone(""); setOpen(true); };
+  async function save() {
+    setBusy(true); setErr("");
+    try { await api("PUT", "/me/contact", { name, email, agree }); await load(); setOpen(false); setDone("Saved. Your facilitator can now send the files to this email."); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  async function remove() {
+    if (!confirm("Remove your email? Your facilitator will no longer see it.")) return;
+    try { await api("DELETE", "/me/contact"); await load(); setOpen(false); setDone("Your email was removed."); } catch (e) { setErr(errText(e)); }
+  }
+
+  return (
+    <Card className="mb-4" label="Receive the files by email">
+      <h2 className="mb-1 text-xl text-ink">Receive the files after the session</h2>
+      <p className="mb-3 text-sm text-muted">Optional. Share your name and email with your facilitator so they can send you the files from this session.</p>
+      {done && <Alert kind="success">{done}</Alert>}
+      {err && <Alert kind="error">{err}</Alert>}
+      {info.contact && !open && (
+        <div className="mb-3 rounded-xl bg-surface-2 p-3 text-sm ring-1 ring-line">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Shared with your facilitator</p>
+          <p className="mt-1"><strong className="text-ink">{info.contact.name}</strong> · <span className="break-all">{info.contact.email}</span></p>
+        </div>
+      )}
+      {open ? (
+        <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <TextField label="Your name" value={name} onChange={setName} maxLength={80} autoComplete="name" required />
+          <TextField label="Your email" type="email" value={email} onChange={setEmail} maxLength={200} autoComplete="email" required />
+          <label className="mb-4 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>{info.note}</span></label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy || !agree || !name.trim() || !email.trim()}>{busy ? "Saving…" : "Save"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {info.enabled && <Button disabled={archived} onClick={start}>{info.contact ? "Change my email" : "Share my email"}</Button>}
+          {info.contact && <Button variant="secondary" onClick={() => void remove()}>Remove my email</Button>}
+        </div>
+      )}
     </Card>
   );
 }

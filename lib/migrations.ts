@@ -565,4 +565,29 @@ ALTER TABLE stages ADD COLUMN episode_label TEXT NOT NULL DEFAULT '';
 ALTER TABLE stages ADD COLUMN group_submission_visible INTEGER NOT NULL DEFAULT 1;
 `,
   },
+  {
+    id: "014_projector_only_and_emails",
+    sql: `
+-- Work the facilitator puts straight on the projector (without sharing it on the class board) is a "projector only"
+-- shared item: board_hidden=1 keeps it off the participants' board, reactions, responses and picture access.
+ALTER TABLE publications ADD COLUMN board_hidden INTEGER NOT NULL DEFAULT 0;
+
+-- Whether participants are offered "Share my email" on their session page. Sessions that existed before this change
+-- stay off (0); new sessions start with it on and the facilitator can switch it off.
+ALTER TABLE sessions ADD COLUMN collect_emails INTEGER NOT NULL DEFAULT 0;
+
+-- A name and email a participant chose to share with the facilitators of their session, so the facilitator can send the
+-- files after the session. One per participant, changeable and removable by that participant. Never used by the AI layer
+-- and never part of the session export.
+CREATE TABLE participant_contacts(
+  participant_id TEXT PRIMARY KEY REFERENCES participants(id) ON DELETE CASCADE,
+  session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX idx_participant_contacts_session ON participant_contacts(session_id);
+`,
+  },
 ];
